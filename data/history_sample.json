@@ -1,0 +1,46 @@
+{
+  "Esta Semana": [
+    {
+      "date": "Hoy - 23 Mayo 2025",
+      "tickets": [
+        {"time": "14:30", "place": "El Buen Sabor", "value": "S/ 12.00"}
+      ]
+    },
+    {
+      "date": "Ayer - 22 Mayo 2025",
+      "tickets": [
+        {"time": "08:15", "place": "Sabores de Lima", "value": "S/ 12.00"},
+        {"time": "19:45", "place": "Pollería El Criollo", "value": "S/ 12.00"}
+      ]
+    }
+  ],
+  "Este Mes": [
+    {
+      "date": "Hoy - 23 Mayo 2025",
+      "tickets": [
+        {"time": "14:30", "place": "El Buen Sabor", "value": "S/ 12.00"}
+      ]
+    },
+    {
+      "date": "Ayer - 22 Mayo 2025",
+      "tickets": [
+        {"time": "08:15", "place": "Sabores de Lima", "value": "S/ 12.00"},
+        {"time": "19:45", "place": "Pollería El Criollo", "value": "S/ 12.00"}
+      ]
+    },
+    {
+      "date": "21 Mayo 2025",
+      "tickets": [
+        {"time": "13:20", "place": "Comida Casera María", "value": "S/ 12.00"}
+      ]
+    }
+  ],
+  "Trimestre": [
+    {"date": "Mayo 2025", "tickets": [{"time": "", "place": "13 tickets usados", "value": "S/ 156.00"}]},
+    {"date": "Abril 2025", "tickets": [{"time": "", "place": "10 tickets usados", "value": "S/ 120.00"}]},
+    {"date": "Marzo 2025", "tickets": [{"time": "", "place": "5 tickets usados", "value": "S/ 60.00"}]}
+  ],
+  "Personalizado": [
+    {"date": "Personalizado", "tickets": [{"time": "", "place": "Selecciona un rango de fechas", "value": "S/ 0.00"}]} 
+  ]
+}

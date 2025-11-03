@@ -1,0 +1,16 @@
+{
+  "profile": {
+    "username": "juan.perez",
+    "fullName": "Carlos Pérez Martínez",
+    "dni": "12345678",
+    "rank": "Suboficial PNP",
+    "department": "DIRINCRI",
+    "email": "juan.perez@pnp.gob.pe"
+  },
+  "stats": {
+    "ticketsActive": 5,
+    "ticketsUsedThisMonth": 23,
+    "ahorroTotal": "S/ 276",
+    "percentBetter": "85%"
+  }
+}
