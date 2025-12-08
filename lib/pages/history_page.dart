@@ -98,7 +98,7 @@ class _HistoryPageState extends State<HistoryPage> {
       for (var entry in entries) {
         totalTickets += entry.tickets.length;
         for (var ticket in entry.tickets) {
-          totalAhorro += double.tryParse(ticket.valor) ?? 0;
+          totalAhorro += ticket.valor;
         }
       }
 

@@ -54,13 +54,14 @@ class _LoginPageState extends State<LoginPage> {
       } else {
         if (!mounted) return;
         setState(() {
-          _errorMessage =
-              authProvider.errorMessage ?? "Error al iniciar sesión";
+          _errorMessage = _limpiarMensajeError(
+            authProvider.errorMessage ?? "Error al iniciar sesión",
+          );
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = _limpiarMensajeError(e.toString());
       });
     } finally {
       if (mounted) {
@@ -69,6 +70,25 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
     }
+  }
+
+  // Limpia el mensaje de error si viene en formato JSON
+  String _limpiarMensajeError(String mensaje) {
+    // Si el mensaje contiene JSON, extraer solo el campo "message"
+    if (mensaje.contains('"message"')) {
+      try {
+        final regex = RegExp(r'"message"\s*:\s*"([^"]+)"');
+        final match = regex.firstMatch(mensaje);
+        if (match != null) {
+          return match.group(1) ?? mensaje;
+        }
+      } catch (_) {}
+    }
+    // Quitar prefijos comunes de excepciones
+    if (mensaje.startsWith('Exception: ')) {
+      return mensaje.substring(11);
+    }
+    return mensaje;
   }
 
   @override

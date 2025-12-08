@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math' show min;
 import '../components/bottom_nav_bar.dart';
 import '../models/ticket.dart';
 import '../models/mis_tickets_response.dart';
@@ -53,14 +52,14 @@ class _TicketsPageState extends State<TicketsPage>
       if (!mounted) return;
 
       // Calcular valor total UNA VEZ cuando se cargan los datos
-      int totalValor = 0;
+      double totalValor = 0;
       for (var ticket in ticketsResponse.activos) {
-        totalValor += int.tryParse(ticket.valor) ?? 0;
+        totalValor += ticket.valor;
       }
 
       setState(() {
         _ticketsData = ticketsResponse;
-        _cachedTotalValor = totalValor;
+        _cachedTotalValor = totalValor.toInt();
         _isLoading = false;
       });
     } catch (e) {
@@ -74,58 +73,15 @@ class _TicketsPageState extends State<TicketsPage>
     }
   }
 
-  // Datos para uso durante carga o en caso de errores
-  final List<Ticket> activosData = [
-    Ticket(id: '1', fecha: '30/05/2025', codigo: 'T-2025-001251', valor: '12'),
-    Ticket(id: '2', fecha: '31/05/2025', codigo: 'T-2025-001252', valor: '12'),
-    Ticket(id: '3', fecha: '01/06/2025', codigo: 'T-2025-001253', valor: '12'),
-    Ticket(id: '4', fecha: '02/06/2025', codigo: 'T-2025-001254', valor: '12'),
-    Ticket(id: '5', fecha: '03/06/2025', codigo: 'T-2025-001255', valor: '12'),
-  ];
-
-  final List<Ticket> usadosData = [
-    Ticket(
-      id: '6',
-      fecha: '10/04/2025',
-      codigo: 'T-2025-001180',
-      valor: '12',
-      fechaUso: '11/04/2025 08:15',
-    ),
-    Ticket(
-      id: '7',
-      fecha: '12/04/2025',
-      codigo: 'T-2025-001185',
-      valor: '12',
-      fechaUso: '13/04/2025 09:30',
-    ),
-  ];
-
-  final List<Ticket> expiradosData = [
-    Ticket(
-      id: '8',
-      fecha: '05/03/2025',
-      codigo: 'T-2025-001050',
-      valor: '12',
-      esExpirado: true,
-    ),
-    Ticket(
-      id: '9',
-      fecha: '08/03/2025',
-      codigo: 'T-2025-001060',
-      valor: '12',
-      esExpirado: true,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     super.build(context); // Necesario para AutomaticKeepAliveClientMixin
 
-    List<Ticket> currentData;
+    List<Ticket> currentData = [];
     int totalActivos = 0;
     int totalValor = 0;
 
-    // Usar datos de API si están disponibles, de lo contrario usar datos de respaldo
+    // Usar datos de API si están disponibles
     if (_ticketsData != null) {
       if (selectedFilter == 'Activos') {
         currentData = _ticketsData!.activos;
@@ -137,16 +93,6 @@ class _TicketsPageState extends State<TicketsPage>
       totalActivos = _ticketsData!.totalActivos;
       // Usar el valor ya calculado en lugar de recalcular
       totalValor = _cachedTotalValor;
-    } else {
-      if (selectedFilter == 'Activos') {
-        currentData = activosData;
-      } else if (selectedFilter == 'Usados') {
-        currentData = usadosData;
-      } else {
-        currentData = expiradosData;
-      }
-      totalActivos = activosData.length;
-      totalValor = 60; // Valor por defecto
     }
 
     return Scaffold(
@@ -305,7 +251,7 @@ class _TicketsPageState extends State<TicketsPage>
                             itemBuilder: (context, index) {
                               final t = currentData[index];
                               return _buildTicketCard(
-                                id: t.id,
+                                id: t.id.toString(),
                                 date: t.date,
                                 code: t.code,
                                 value: t.value,
@@ -400,87 +346,6 @@ class _TicketsPageState extends State<TicketsPage>
       statusText = 'Expirado';
     }
 
-    // Método para generar código de consumo
-    Future<void> _generarCodigoConsumo(String ticketId) async {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
-
-      try {
-        final respuesta = await _ticketService.generarCodigoConsumo(ticketId);
-
-        Navigator.pop(context); // Cerrar diálogo de carga
-
-        // Mostrar resultado
-        if (respuesta.success) {
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Código generado'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.check_circle, color: Colors.green, size: 64),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Código: ${respuesta.codigo}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Válido hasta: ${respuesta.expiracion != null ? respuesta.expiracion.toString().substring(0, min(16, respuesta.expiracion.toString().length)) : ""}',
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _loadTickets(); // Recargar tickets después de usar
-                  },
-                  child: const Text('Aceptar'),
-                ),
-              ],
-            ),
-          );
-        } else {
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Error'),
-              content: Text(respuesta.message),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Aceptar'),
-                ),
-              ],
-            ),
-          );
-        }
-      } catch (e) {
-        Navigator.pop(context); // Cerrar diálogo de carga
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Error'),
-            content: Text('No se pudo generar el código: ${e.toString()}'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Aceptar'),
-              ),
-            ],
-          ),
-        );
-      }
-    }
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -548,9 +413,12 @@ class _TicketsPageState extends State<TicketsPage>
                       color: Colors.grey[600],
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      'Vence: $date',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    Flexible(
+                      child: Text(
+                        'Vence: $date',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -558,69 +426,32 @@ class _TicketsPageState extends State<TicketsPage>
                 Text(
                   'Código: $code',
                   style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                 ),
                 if (usado != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     'Usado: $usado',
                     style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ],
             ),
           ),
 
-          // Estado y botón
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  statusText,
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: status == 'Activos'
-                    ? () async {
-                        // Mostrar diálogo de generación de código
-                        _generarCodigoConsumo(id);
-                      }
-                    : () {
-                        // Navegar a la vista de detalle del ticket
-                        Navigator.pushNamed(
-                          context,
-                          '/use_ticket',
-                          arguments: {
-                            'username': widget.username,
-                            'date': date,
-                            'code': code,
-                            'value': value,
-                          },
-                        );
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: statusColor,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(status == 'Activos' ? 'Usar' : 'Ver'),
-              ),
-            ],
+          // Estado (sin botón)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: statusColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              statusText,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
           ),
         ],
       ),

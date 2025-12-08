@@ -1,7 +1,7 @@
 class Constants {
   // API URLs
-  // 10.0.2.2 es la IP especial que el emulador de Android usa para acceder al localhost de la máquina host
-  static const String apiBaseUrl = 'https://10.0.2.2:7030';
+  // URL del servidor desplegado
+  static const String apiBaseUrl = 'https://api.sistemadeticketsteis.online';
   static const String loginEndpoint = '$apiBaseUrl/api/Account/login-mobile';
 
   // API Endpoints para Policía

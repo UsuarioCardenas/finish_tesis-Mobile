@@ -78,11 +78,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
       // Mostramos los datos que estamos recibiendo para depuración
       print(
-        'Perfil recibido - ID: "${perfil.usuario.id}", Nombres: "${perfil.usuario.nombres}"',
+        'Perfil recibido - ID: "${perfil.informacionPersonal.id}", Nombres: "${perfil.informacionPersonal.nombres}"',
       );
 
       // Verificamos si los datos son válidos (cualquier campo importante vacío indica problema)
-      if (perfil.usuario.id.isEmpty || perfil.usuario.nombres.isEmpty) {
+      if (perfil.informacionPersonal.id.isEmpty ||
+          perfil.informacionPersonal.nombres.isEmpty) {
         throw Exception('No se pudo obtener información de perfil válida');
       }
 
@@ -93,9 +94,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _isLoading = false;
       });
 
-      print('Perfil cargado: ${perfil.usuario.fullName}');
-      print('Tickets activos: ${perfil.estadisticas.ticketsActive}');
-      print('Ahorro: ${perfil.estadisticas.ahorroTotal}');
+      print('Perfil cargado: ${perfil.informacionPersonal.nombresCompletos}');
+      print('Tickets activos: ${perfil.resumenTickets.ticketsActivos}');
+      print('Ahorro: S/ ${perfil.resumenTickets.ahorroTotal}');
     } catch (e) {
       if (!mounted) return;
 
@@ -282,7 +283,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
                           // Nombre
                           Text(
-                            _perfilData?.usuario.fullName ?? 'Cargando...',
+                            _perfilData?.informacionPersonal.nombresCompletos ??
+                                'Cargando...',
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -292,7 +294,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
                           // Cargo
                           Text(
-                            _perfilData?.usuario.grado ?? 'Cargando...',
+                            _perfilData?.informacionPersonal.grado ??
+                                'Cargando...',
                             style: const TextStyle(
                               fontSize: 14,
                               color: Colors.grey,
@@ -302,7 +305,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
                           // DNI
                           Text(
-                            'DNI: ${_perfilData?.usuario.dni ?? ""}',
+                            'DNI: ${_perfilData?.informacionPersonal.dni ?? ""}',
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,
@@ -315,19 +318,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               _buildStatCard(
-                                _perfilData?.estadisticas.ticketsActive
+                                _perfilData?.resumenTickets.ticketsActivos
                                         .toString() ??
                                     '0',
                                 'Tickets Activos',
                               ),
                               _buildStatCard(
-                                _perfilData?.estadisticas.ticketsUsedThisMonth
+                                _perfilData?.resumenTickets.ticketsUsadosEsteMes
                                         .toString() ??
                                     '0',
                                 'Usados Este Mes',
                               ),
                               _buildStatCard(
-                                _perfilData?.estadisticas.ahorroTotal ?? 'S/ 0',
+                                'S/ ${_perfilData?.resumenTickets.ahorroTotal.toStringAsFixed(2) ?? '0.00'}',
                                 'Ahorro Total',
                                 isOrange: true,
                               ),
@@ -366,24 +369,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
                           _buildInfoRow(
                             'Rango:',
-                            _perfilData?.usuario.grado ?? '-',
+                            _perfilData?.informacionPersonal.grado ?? '-',
                           ),
                           _buildDivider(),
                           _buildInfoRow(
                             'DNI:',
-                            _perfilData?.usuario.dni ?? '-',
+                            _perfilData?.informacionPersonal.dni ?? '-',
                           ),
                           _buildDivider(),
                           _buildInfoRow(
-                            'Rol:',
-                            _perfilData?.usuario.rol ?? '-',
+                            'Área:',
+                            _perfilData?.ubicacionOrganizacional.area ?? '-',
                           ),
                           _buildDivider(),
-                          _buildInfoRow('ID:', _perfilData?.usuario.id ?? '-'),
+                          _buildInfoRow(
+                            'ID:',
+                            _perfilData?.informacionPersonal.id ?? '-',
+                          ),
                           _buildDivider(),
                           _buildInfoRow(
                             'Email:',
-                            _perfilData?.usuario.email ?? '-',
+                            _perfilData?.informacionPersonal.email ?? '-',
                           ),
                         ],
                       ),
@@ -420,7 +426,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        _perfilData?.usuario.fullName ??
+                                        _perfilData
+                                                ?.informacionPersonal
+                                                .nombresCompletos ??
                                             'Cargando...',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
@@ -429,7 +437,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Usuario ID: ${_perfilData?.usuario.id != null && _perfilData!.usuario.id.length >= 8 ? _perfilData!.usuario.id.substring(0, 8) : _perfilData?.usuario.id ?? "-"}',
+                                        'Usuario ID: ${_perfilData?.informacionPersonal.id != null && _perfilData!.informacionPersonal.id.length >= 8 ? _perfilData!.informacionPersonal.id.substring(0, 8) : _perfilData?.informacionPersonal.id ?? "-"}',
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: Colors.grey,
@@ -490,7 +498,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                       ),
                                     ),
                                     Text(
-                                      '${_perfilData?.estadisticas.ticketsActive ?? 0} activos',
+                                      '${_perfilData?.resumenTickets.ticketsActivos ?? 0} activos',
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
@@ -677,7 +685,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: 0,
-        username: _perfilData?.usuario.nombres ?? widget.username,
+        username: _perfilData?.informacionPersonal.nombres ?? widget.username,
       ),
     );
   }
@@ -763,7 +771,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             context,
             route,
             arguments: {
-              'username': _perfilData?.usuario.nombres ?? widget.username,
+              'username':
+                  _perfilData?.informacionPersonal.nombres ?? widget.username,
             },
           );
         },

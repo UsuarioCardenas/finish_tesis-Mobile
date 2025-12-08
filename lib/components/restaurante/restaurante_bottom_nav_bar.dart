@@ -45,13 +45,14 @@ class RestauranteBottomNavBar extends StatelessWidget {
               arguments: {'nombreRestaurante': nombreRestaurante},
             );
             break;
-          case 3:
-            Navigator.pushReplacementNamed(
-              context,
-              '/restaurante/estadisticas',
-              arguments: {'nombreRestaurante': nombreRestaurante},
-            );
-            break;
+          // TEMPORALMENTE OCULTO - Descomentar después de la presentación
+          // case 3:
+          //   Navigator.pushReplacementNamed(
+          //     context,
+          //     '/restaurante/estadisticas',
+          //     arguments: {'nombreRestaurante': nombreRestaurante},
+          //   );
+          //   break;
         }
       },
       items: const [
@@ -64,10 +65,11 @@ class RestauranteBottomNavBar extends StatelessWidget {
           icon: Icon(Icons.qr_code_scanner),
           label: 'Canjear',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.bar_chart),
-          label: 'Estadísticas',
-        ),
+        // TEMPORALMENTE OCULTO - Descomentar después de la presentación
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.bar_chart),
+        //   label: 'Estadísticas',
+        // ),
       ],
     );
   }

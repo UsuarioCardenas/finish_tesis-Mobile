@@ -12,6 +12,8 @@ class AuthService {
   Future<LoginResponse> login(String email, String password) async {
     try {
       print("Intentando conectar a: ${Constants.loginEndpoint}");
+      print("Email: $email");
+      print("Password length: ${password.length}");
 
       final response = await http
           .post(
@@ -22,6 +24,9 @@ class AuthService {
             ),
           )
           .timeout(Duration(seconds: Constants.timeoutSeconds));
+
+      print("✅ Respuesta recibida! Status: ${response.statusCode}");
+      print("📦 Body: ${response.body}");
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
@@ -49,11 +54,36 @@ class AuthService {
         }
         return loginResponse;
       } else {
-        return LoginResponse(
-          success: false,
-          message: 'Error del servidor: ${response.statusCode}',
-          errors: [response.body],
-        );
+        // Intentar parsear el error del servidor
+        try {
+          final Map<String, dynamic> errorData = jsonDecode(response.body);
+          String errorMessage = 'Error del servidor: ${response.statusCode}';
+          List<String> errors = [];
+
+          if (errorData['title'] != null) {
+            errorMessage = errorData['title'];
+          }
+          if (errorData['errors'] != null) {
+            final errorsMap = errorData['errors'] as Map<String, dynamic>;
+            errorsMap.forEach((key, value) {
+              if (value is List) {
+                errors.addAll(value.map((e) => e.toString()));
+              }
+            });
+          }
+
+          return LoginResponse(
+            success: false,
+            message: errorMessage,
+            errors: errors.isEmpty ? ['Credenciales inválidas'] : errors,
+          );
+        } catch (e) {
+          return LoginResponse(
+            success: false,
+            message: 'Error del servidor: ${response.statusCode}',
+            errors: [response.body],
+          );
+        }
       }
     } catch (e) {
       print("Error de conexión: $e");

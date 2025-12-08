@@ -28,21 +28,15 @@ class CustomBottomNavBar extends StatelessWidget {
         // Si necesitas pasar argumentos específicos para este caso
         args.addAll({'date': null, 'code': null, 'value': null});
         break;
-      case 3:
-        route = '/history';
-        break;
+      // TEMPORALMENTE OCULTO - Descomentar después de la presentación
+      // case 3:
+      //   route = '/history';
+      //   break;
       default:
         return;
     }
 
-    // Usar pushNamedAndRemoveUntil para limpiar el stack pero sin destruir el widget anterior
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      route,
-      (Route<dynamic> existingRoute) =>
-          existingRoute.settings.name == route || existingRoute.isFirst,
-      arguments: args,
-    );
+    Navigator.pushReplacementNamed(context, route, arguments: args);
   }
 
   @override
@@ -75,10 +69,11 @@ class CustomBottomNavBar extends StatelessWidget {
             label: 'Tickets',
           ),
           BottomNavigationBarItem(icon: Icon(Icons.add_circle), label: 'Usar'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.history),
-            label: 'Historial',
-          ),
+          // TEMPORALMENTE OCULTO - Descomentar después de la presentación
+          // BottomNavigationBarItem(
+          //   icon: Icon(Icons.history),
+          //   label: 'Historial',
+          // ),
         ],
         onTap: (index) => _onItemTapped(context, index),
       ),

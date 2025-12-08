@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' show min;
 import 'package:http/http.dart' as http;
-import 'package:http/io_client.dart';
 import '../utils/constants.dart';
 import 'auth_service.dart';
 import 'storage_service.dart';
@@ -58,14 +57,10 @@ class ApiService {
       }
 
       print('🌐 Realizando petición GET a: $uri');
+      print('🔑 Token: ${token.substring(0, min(20, token.length))}...');
 
-      // Crear un cliente HTTP que acepte certificados autofirmados
-      final client = HttpClient()
-        ..badCertificateCallback =
-            ((X509Certificate cert, String host, int port) => true);
-      final ioClient = IOClient(client);
-
-      final response = await ioClient
+      // Para servidor de producción con SSL válido, usar cliente HTTP estándar
+      final response = await http
           .get(
             uri,
             headers: {
@@ -118,17 +113,13 @@ class ApiService {
       }
 
       print('🌐 Realizando petición POST a: $endpoint');
+      print('🔑 Token: ${token.substring(0, min(20, token.length))}...');
       if (body != null) {
         print('📦 Body: ${jsonEncode(body)}');
       }
 
-      // Crear un cliente HTTP que acepte certificados autofirmados
-      final client = HttpClient()
-        ..badCertificateCallback =
-            ((X509Certificate cert, String host, int port) => true);
-      final ioClient = IOClient(client);
-
-      final response = await ioClient
+      // Para servidor de producción con SSL válido, usar cliente HTTP estándar
+      final response = await http
           .post(
             Uri.parse(endpoint),
             headers: {
@@ -178,17 +169,13 @@ class ApiService {
       }
 
       print('🌐 Realizando petición PUT a: $endpoint');
+      print('🔑 Token: ${token.substring(0, min(20, token.length))}...');
       if (body != null) {
         print('📦 Body: ${jsonEncode(body)}');
       }
 
-      // Crear un cliente HTTP que acepte certificados autofirmados
-      final client = HttpClient()
-        ..badCertificateCallback =
-            ((X509Certificate cert, String host, int port) => true);
-      final ioClient = IOClient(client);
-
-      final response = await ioClient
+      // Para servidor de producción con SSL válido, usar cliente HTTP estándar
+      final response = await http
           .put(
             Uri.parse(endpoint),
             headers: {
@@ -218,11 +205,35 @@ class ApiService {
 
   // Método para manejar la respuesta HTTP
   Future<Map<String, dynamic>> _handleResponse(http.Response response) async {
-    // Log simplificado: solo mostramos URL y código de estado para reducir la carga
+    // Log detallado para debugging
     print('📡 ${response.request?.url.path}: ${response.statusCode}');
+    print('📦 Response body length: ${response.body.length}');
+    if (response.body.isNotEmpty) {
+      print(
+        '📦 Response body: ${response.body.substring(0, min(500, response.body.length))}',
+      );
+    }
+    print('🔒 Response headers: ${response.headers}');
+
+    // Manejar 401 antes de verificar si el body está vacío
+    if (response.statusCode == 401) {
+      print('⚠️ Token expirado o inválido (401)');
+      await _authService.logout();
+      throw UnauthorizedException(
+        'Sesión expirada. Por favor, inicie sesión nuevamente.',
+      );
+    }
 
     // Verificar respuestas vacías
     if (response.body.isEmpty) {
+      print(
+        '⚠️ El servidor devolvió respuesta vacía para código ${response.statusCode}',
+      );
+      // Si no es error, retornar éxito vacío
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return {'success': true, 'message': 'Operación exitosa'};
+      }
+      // Si es error, retornar error genérico
       return {
         'success': false,
         'message': 'El servidor devolvió una respuesta vacía',
@@ -246,14 +257,9 @@ class ApiService {
       };
     }
 
-    if (response.statusCode == 401) {
-      // Token expirado o inválido
-      await _authService.logout();
-      throw UnauthorizedException(
-        'Sesión expirada. Por favor, inicie sesión nuevamente.',
-      );
-    } else if (response.statusCode >= 400) {
-      // Otros errores HTTP
+    // Manejar otros códigos de error HTTP
+    if (response.statusCode >= 400) {
+      // Otros errores HTTP (que no sean 401, ya fue manejado arriba)
       String errorMessage = responseData['message'] ?? 'Ha ocurrido un error';
       throw HttpException(errorMessage);
     }

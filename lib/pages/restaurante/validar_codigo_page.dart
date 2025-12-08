@@ -20,18 +20,13 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
   final RestauranteService _restauranteService = RestauranteService();
   final AuthService _authService = AuthService();
   final TextEditingController _codigoController = TextEditingController();
-  final TextEditingController _dniController = TextEditingController();
 
   bool _isLoading = false;
-  bool _showDniValidation = false;
-
-  PreValidacionResponse? _preValidacion;
   String? _errorMessage;
 
   @override
   void dispose() {
     _codigoController.dispose();
-    _dniController.dispose();
     super.dispose();
   }
 
@@ -55,12 +50,14 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
       );
 
       setState(() {
-        _preValidacion = preValidacion;
-        _showDniValidation = preValidacion.requiereConfirmacion;
         _isLoading = false;
       });
 
-      if (!preValidacion.requiereConfirmacion) {
+      // Si requiere confirmación, mostrar el diálogo
+      if (preValidacion.requiereConfirmacion) {
+        _mostrarDialogoConfirmacion(preValidacion);
+      } else {
+        // Caso poco común: código validado sin confirmación
         _mostrarResultadoExito(
           'Código validado',
           'El código ${preValidacion.ticket.codigo} por valor de S/ ${preValidacion.ticket.valor.toStringAsFixed(2)} ha sido validado correctamente.',
@@ -75,48 +72,142 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
     }
   }
 
-  // Validar código con DNI (Paso 2)
-  Future<void> _confirmarValidacion() async {
-    if (_dniController.text.isEmpty) {
-      setState(() {
-        _errorMessage = 'Ingrese el DNI del titular';
-      });
-      return;
-    }
+  // Validar código con DNI (Paso 2) - MÉTODO ELIMINADO, ahora se hace en el diálogo
 
-    if (_dniController.text.length != 8) {
-      setState(() {
-        _errorMessage = 'El DNI debe tener 8 dígitos';
-      });
-      return;
-    }
+  // Mostrar diálogo de confirmación de DNI
+  void _mostrarDialogoConfirmacion(PreValidacionResponse validacion) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('⚠️ Verifique la identidad'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                validacion.mensaje,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              if (validacion.duenoTicket != null) ...[
+                const Divider(),
+                const Text(
+                  'Datos del titular del ticket:',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                const SizedBox(height: 12),
+                _infoRow('DNI:', validacion.duenoTicket!.dni),
+                _infoRow('Nombres:', validacion.duenoTicket!.nombresCompletos),
+                _infoRow('Grado:', validacion.duenoTicket!.grado),
+                const SizedBox(height: 12),
+                const Divider(),
+                const SizedBox(height: 12),
+                const Text(
+                  'Ticket a consumir:',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                const SizedBox(height: 8),
+                _infoRow('Código:', validacion.ticket.codigo),
+                _infoRow(
+                  'Valor:',
+                  'S/ ${validacion.ticket.valor.toStringAsFixed(2)}',
+                ),
+              ],
+              const SizedBox(height: 16),
+              if (validacion.instrucciones != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    border: Border.all(color: Colors.amber.shade300),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline, color: Colors.amber),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          validacion.instrucciones!,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              setState(() {
+                _errorMessage = null;
+                _codigoController.clear();
+              });
+            },
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+              // ⚠️ PASO 2: Ahora SÍ enviamos el código + DNI para confirmar
+              setState(() {
+                _isLoading = true;
+                _errorMessage = null;
+              });
 
-    try {
-      final validacionCompleta = await _restauranteService.validarCodigoConDni(
-        codigo: _codigoController.text,
-        dni: _dniController.text,
-      );
+              try {
+                final validacionFinal = await _restauranteService
+                    .validarCodigoConDni(
+                      codigo: _codigoController.text,
+                      dni: validacion
+                          .duenoTicket
+                          .dni, // ← Usar el DNI que devolvió el backend
+                    );
 
-      setState(() {
-        _isLoading = false;
-      });
+                setState(() {
+                  _isLoading = false;
+                });
 
-      _mostrarResultadoExito(
-        'Transacción completada',
-        'La transacción ha sido registrada exitosamente con el número de comprobante: ${validacionCompleta.transaccion.numeroComprobante}',
-        validacionCompleta,
-      );
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = e.toString();
-      });
-    }
+                // Verificar si la transacción se registró exitosamente
+                if (validacionFinal.esTransaccionExitosa) {
+                  _mostrarResultadoExito(
+                    '✅ Consumo registrado',
+                    'La transacción ha sido completada exitosamente',
+                    validacionFinal,
+                  );
+                } else {
+                  // Caso inesperado
+                  _mostrarResultadoExito(
+                    'Validación completada',
+                    validacionFinal.mensaje,
+                    validacionFinal,
+                  );
+                }
+              } catch (e) {
+                setState(() {
+                  _isLoading = false;
+                  _errorMessage = e.toString();
+                });
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Error: ${e.toString()}'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            child: const Text('✅ Confirmar y registrar consumo'),
+          ),
+        ],
+      ),
+    );
   }
 
   // Mostrar resultado exitoso
@@ -137,7 +228,7 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
             children: [
               Text(mensaje),
               const SizedBox(height: 16),
-              if (validacion != null) ...[
+              if (validacion != null && validacion.transaccion != null) ...[
                 const Divider(),
                 const SizedBox(height: 8),
                 Text(
@@ -147,11 +238,11 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
                 const SizedBox(height: 8),
                 _infoRow(
                   'Fecha:',
-                  '${validacion.transaccion.fechaTransaccion.day}/${validacion.transaccion.fechaTransaccion.month}/${validacion.transaccion.fechaTransaccion.year}',
+                  '${validacion.transaccion!.fechaTransaccion.day}/${validacion.transaccion!.fechaTransaccion.month}/${validacion.transaccion!.fechaTransaccion.year}',
                 ),
                 _infoRow(
                   'Monto:',
-                  'S/ ${validacion.transaccion.monto.toStringAsFixed(2)}',
+                  'S/ ${validacion.transaccion!.monto.toStringAsFixed(2)}',
                 ),
                 _infoRow('Código:', validacion.ticket.codigo),
                 _infoRow('Estado ticket:', validacion.ticket.estado),
@@ -163,24 +254,18 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                _infoRow('Nombres:', validacion.policia.nombresCompletos),
-                _infoRow('DNI:', validacion.policia.dni),
-                _infoRow('Grado:', validacion.policia.grado),
+                if (validacion.policia != null) ...[
+                  _infoRow('Nombres:', validacion.policia!.nombresCompletos),
+                  _infoRow('DNI:', validacion.policia!.dni),
+                  _infoRow('Grado:', validacion.policia!.grado),
+                ],
               ],
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              setState(() {
-                _codigoController.clear();
-                _dniController.clear();
-                _preValidacion = null;
-                _showDniValidation = false;
-              });
-            },
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Aceptar'),
           ),
         ],
@@ -270,93 +355,21 @@ class _ValidarCodigoPageState extends State<ValidarCodigoPage> {
                       textCapitalization: TextCapitalization.characters,
                     ),
                     const SizedBox(height: 16),
-                    if (_showDniValidation && _preValidacion != null) ...[
-                      const Divider(),
-                      const SizedBox(height: 16),
-                      Text(
-                        _preValidacion!.instrucciones,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Información del titular:',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      _infoRow(
-                        'Nombres:',
-                        _preValidacion!.duenoTicket.nombresCompletos,
-                      ),
-                      _infoRow(
-                        'DNI:',
-                        _preValidacion!.duenoTicket.dni.substring(0, 4) +
-                            '****',
-                      ),
-                      _infoRow('Grado:', _preValidacion!.duenoTicket.grado),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Valor del ticket:',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'S/ ${_preValidacion!.ticket.valor.toStringAsFixed(2)}',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              color: Color(
-                                0xFF1D9F4E,
-                              ), // Color verde para resaltar el valor
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _dniController,
-                        decoration: const InputDecoration(
-                          labelText: 'DNI del titular',
-                          hintText: 'Ingrese el DNI completo',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.badge),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _validarCodigo,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(
+                            0xFF1D9F4E,
+                          ), // Verde para botones de acción
+                          foregroundColor: Colors.white,
                         ),
-                        keyboardType: TextInputType.number,
-                        maxLength: 8,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
+                        child: _isLoading
+                            ? const CircularProgressIndicator()
+                            : const Text('Validar código'),
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _confirmarValidacion,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(
-                              0xFF1D9F4E,
-                            ), // Verde para botones de acción
-                            foregroundColor: Colors.white,
-                          ),
-                          child: _isLoading
-                              ? const CircularProgressIndicator()
-                              : const Text('Confirmar validación'),
-                        ),
-                      ),
-                    ] else ...[
-                      SizedBox(
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _validarCodigo,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(
-                              0xFF1D9F4E,
-                            ), // Verde para botones de acción
-                            foregroundColor: Colors.white,
-                          ),
-                          child: _isLoading
-                              ? const CircularProgressIndicator()
-                              : const Text('Validar código'),
-                        ),
-                      ),
-                    ],
+                    ),
                     if (_errorMessage != null) ...[
                       const SizedBox(height: 16),
                       Text(_errorMessage!, style: TextStyle(color: Colors.red)),
